@@ -1,93 +1,85 @@
-# every log counts
+# Sawmill Cutting Plan Prototype (1st Cut Optimization)
 
+An interactive prototype built with **Python**, **Streamlit**, **Shapely**, **Matplotlib**, and **NumPy** to simulate and optimize the **first cut from the left** on a log cross-section for an angle-saw / multi-pass cutting workflow.
 
+Instead of treating the first cut purely as scrap, this prototype extracts usable beams/boards directly from the left cut section, evaluates potential yield in the remaining log, creates a straight reference/support face, and adapts scoring weights based on operator feedback.
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Project Structure
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
-```
-cd existing_repo
-git remote add origin https://gitlab.lrz.de/000000003B9AE821/every-log-counts.git
-git branch -M main
-git push -uf origin main
+```text
+saegerei_prototyp/
+├── requirements.txt    # Python dependencies
+├── generate_data.py    # Generates synthetic tree cross-sections (baeume.json)
+├── optimizer.py        # Geometry packing, cut optimization, and feedback weight updates
+├── app.py              # Interactive Streamlit UI and visualization
+├── baeume.json         # Generated sample trees (created by generate_data.py)
+└── weights.json        # Learned/updated scoring weights (created on feedback or first save)
 ```
 
-## Integrate with your tools
+---
 
-* [Set up project integrations](https://gitlab.lrz.de/000000003B9AE821/every-log-counts/-/settings/integrations)
+## Setup & Installation
 
-## Collaborate with your team
+Do **not** commit `.venv` or `venv` to GitLab. Each team member sets up their own local environment:
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+1. **Clone the repository and enter the project folder:**
+   ```bash
+   git clone <your-gitlab-repo-url>
+   cd saegerei_prototyp
+   ```
 
-## Test and Deploy
+2. **Create and activate a virtual environment (optional):**
+   * **Windows (PowerShell):**
+     ```powershell
+     python -m venv venv
+     .\venv\Scripts\Activate.ps1
+     ```
+     *(If PowerShell blocks script execution in your session, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first.)*
+   * **macOS / Linux:**
+     ```bash
+     python3 -m venv venv
+     source venv/bin/activate
+     ```
 
-Use the built-in continuous integration in GitLab.
+3. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+4. **Generate synthetic tree data:**
+   ```bash
+   python generate_data.py
+   ```
+   This creates `baeume.json` with sample log cross-sections (including outer contour, bark thickness, and slight ovality/roughness).
 
-***
+5. **Start the Streamlit app:**
+   ```bash
+   python -m streamlit run app.py
+   ```
+   *(Using `python -m streamlit` ensures Streamlit runs inside the active virtual environment.)*
 
-# Editing this README
+---
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## How to Use the Prototype
 
-## Suggestions for a good README
+1. **Select a log & dimensions (left sidebar):**
+   * Choose one of the test logs from `baeume.json`.
+   * Set the target beam/board width (`X` in mm), height (`Y` in mm), and saw kerf/blade width (in mm).
+   * Toggle whether to preview potential beams in the remaining log (`Vorschau für Reststamm-Balken anzeigen`).
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+2. **Inspect the proposed first cut:**
+   * The plot shows outer bark, usable inner wood, beams extracted from the **first cut on the left**, optional preview beams for the remaining log, and the dashed red line indicating the first cut position (`x_cut`).
+   * Key metrics on the right show beam counts, estimated yield percentage, and the length of the resulting straight support face.
 
-## Name
-Choose a self-explaining name for your project.
+3. **Provide feedback so the algorithm adapts:**
+   * Mark the cut as **Optimal** or select a reason why it needs adjustment and click **Adjust**.
+   * Feedback updates `weights.json` (`left_yield_weight`, `right_yield_weight`, `flat_face_weight`) and immediately recalculates the cut suggestion.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+---
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+## Notes for Team Development
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+* **Extending to multi-rotation passes:** Currently, `optimizer.py` focuses on optimizing the first cut on the left and estimating remaining log capacity. Subsequent 90-degree rotations (`shapely.affinity.rotate`) and multi-step cutting phases can be layered on top of this core geometry logic.
+* **Resetting learned weights:** Delete `weights.json` if you want to return to the default weights.
