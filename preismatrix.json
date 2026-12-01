@@ -1,0 +1,58 @@
+[
+  {
+    "id": "C-80x100",
+    "width": 80,
+    "height": 100,
+    "category": "core",
+    "price_per_m3": 460.0,
+    "priority": 1
+  },
+  {
+    "id": "C-45x100",
+    "width": 45,
+    "height": 100,
+    "category": "core",
+    "price_per_m3": 430.0,
+    "priority": 2
+  },
+  {
+    "id": "C-32x100",
+    "width": 32,
+    "height": 100,
+    "category": "core",
+    "price_per_m3": 410.0,
+    "priority": 3
+  },
+  {
+    "id": "O-25x100",
+    "width": 25,
+    "height": 100,
+    "category": "outer",
+    "price_per_m3": 360.0,
+    "priority": 1
+  },
+  {
+    "id": "O-23x100",
+    "width": 23,
+    "height": 100,
+    "category": "outer",
+    "price_per_m3": 345.0,
+    "priority": 2
+  },
+  {
+    "id": "O-18x100",
+    "width": 18,
+    "height": 100,
+    "category": "outer",
+    "price_per_m3": 320.0,
+    "priority": 3
+  },
+  {
+    "id": "O-18x80",
+    "width": 18,
+    "height": 80,
+    "category": "outer",
+    "price_per_m3": 295.0,
+    "priority": 4
+  }
+]

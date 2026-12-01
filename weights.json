@@ -1,6 +1,0 @@
-{
-  "left_yield_weight": 0.95,
-  "right_yield_weight": 1.2,
-  "flat_face_weight": 0.5,
-  "min_left_cut_depth_mm": 15.0
-}
