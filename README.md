@@ -10,12 +10,17 @@ Instead of treating the first cut purely as scrap, this prototype extracts usabl
 
 ```text
 saegerei_prototyp/
-├── requirements.txt    # Python dependencies
-├── generate_data.py    # Generates synthetic tree cross-sections (baeume.json)
-├── optimizer.py        # Geometry packing, cut optimization, and feedback weight updates
-├── app.py              # Interactive Streamlit UI and visualization
-├── baeume.json         # Generated sample trees (created by generate_data.py)
-└── weights.json        # Learned/updated scoring weights (created on feedback or first save)
+├── requirements.txt       # Python dependencies
+├── models.py              # Dataclasses defining logs, defects, pricing products, and cutting plans
+├── generate_data.py       # Generates sample tree cross-sections (baeume.json) & pricing matrix
+├── optimizer.py           # Value-based prism/cant cutting optimization & defect avoidance
+├── visualizer.py          # Renders the cross-section plot, cut lines, defects, and manual previews
+├── feedback_engine.py     # Manages learned weights (weights.json) & optional AI training logs
+├── app.py                 # Interactive Streamlit UI (plan selection, manual arrow adjustments, feedback)
+├── baeume.json            # Generated sample logs with defects & pith (created by data_generator.py)
+├── preismatrix.json       # Default product dimensions & €/m³ prices (created by data_generator.py)
+├── weights.json           # Learned/updated scoring weights (created when feedback is committed)
+└── ai_training_log.jsonl  # Recorded operator decisions for future AI training (optional)
 ```
 
 ---
