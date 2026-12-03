@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import List, Tuple, Optional
+from typing import List, Tuple
 from shapely.geometry import Polygon, box
 
 
@@ -8,7 +8,7 @@ class Defect:
     x: float
     y: float
     diameter: float
-    defect_type: str = "Knot"  # Knot, Hole, Rot, Crack
+    defect_type: str = "Knot"
 
 
 @dataclass
@@ -16,13 +16,13 @@ class TimberProduct:
     id: str
     width: float
     height: float
-    category: str  # "core" (Kernbalken) oder "outer" (Seitenware)
+    category: str  # "core" oder "outer"
     price_per_m3: float
     priority: int = 1
 
     @property
     def label(self) -> str:
-        return f"{int(self.width)}×{int(self.height)}"
+        return f"{int(round(self.width))}×{int(round(self.height))}"
 
     @property
     def area_mm2(self) -> float:
@@ -36,10 +36,16 @@ class PlacedPiece:
     width: float
     height: float
     product: TimberProduct
-    quadrant: int          # 0 = Kern, 1..4 = Winkelsägen-Phasen (jeweils 90° gedreht)
+    quadrant: int          # 1 = Schnitt 1 (Links), 2 = Schnitt 2 (Oben nach 90°), 3 = Schnitt 3, 4 = Schnitt 4
     grain: str = "Rift"    # Flat, Rift, Quarter, Pith
     hits_defect: bool = False
     trimmed: bool = False
+    is_manual: bool = False
+    note: str = ""
+
+    @property
+    def dimension_label(self) -> str:
+        return f"{int(round(self.width))}×{int(round(self.height))}"
 
     @property
     def polygon(self):
@@ -75,7 +81,7 @@ class CuttingPlanCandidate:
     core_offset_x: float
     core_offset_y: float
     core_rotated: bool
-    quadrant_depths: List[float]          # Schnitttiefen für Phase 1..4
+    quadrant_depths: List[float]          # [x_left (Schnitt 1 links), x_right (Schnitt 4), y_bot (Schnitt 3), y_top (Schnitt 2 oben)]
     pieces: List[PlacedPiece]
     total_value_eur: float
     yield_percent: float

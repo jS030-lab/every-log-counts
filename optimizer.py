@@ -1,5 +1,5 @@
 import math
-from typing import List, Tuple
+from typing import List
 from shapely.geometry import Polygon, Point, box
 from models import (
     LogCrossSection, TimberProduct, PlacedPiece, CuttingPlanCandidate
@@ -7,6 +7,13 @@ from models import (
 
 
 class ValueSawmillOptimizer:
+    PHASE_LABELS = {
+        1: "Schnitt 1 (Links – Seitenware)",
+        2: "Schnitt 2 (Oben ↻90° – Seitenware)",
+        3: "Schnitt 3 (Unten – Primär Kern / Rest Seite)",
+        4: "Schnitt 4 (Rechts – Primär Kern / Rest Seite)",
+    }
+
     def __init__(self, kerf_mm: float = 3.5, defect_margin_mm: float = 4.0, defect_mode: str = "avoid"):
         self.kerf = kerf_mm
         self.defect_margin = defect_margin_mm
@@ -44,11 +51,19 @@ class ValueSawmillOptimizer:
         y_start: float,
         direction: int,
         outer_products: List[TimberProduct],
-        quadrant_idx: int
+        quadrant_idx: int,
+        x_min_limit: float = None,
+        x_max_limit: float = None,
+        phase_note: str = ""
     ) -> List[PlacedPiece]:
         if not outer_products:
             return []
-        _, miny, _, maxy = usable.bounds
+        u_minx, miny, u_maxx, maxy = usable.bounds
+        x_lo_bound = u_minx if x_min_limit is None else max(u_minx, x_min_limit)
+        x_hi_bound = u_maxx if x_max_limit is None else min(u_maxx, x_max_limit)
+        if x_hi_bound <= x_lo_bound + 2.0:
+            return []
+
         sorted_prods = sorted(outer_products, key=lambda p: p.price_per_m3, reverse=True)
         placed: List[PlacedPiece] = []
         curr_y = y_start
@@ -66,7 +81,7 @@ class ValueSawmillOptimizer:
                 if y1 > maxy + 1e-6 or y0 < miny - 1e-6:
                     continue
 
-                row_slice = box(-1000, y0, 1000, y1).intersection(usable)
+                row_slice = box(x_lo_bound, y0, x_hi_bound, y1).intersection(usable)
                 if row_slice.is_empty:
                     continue
                 s_minx, _, s_maxx, _ = row_slice.bounds
@@ -93,7 +108,8 @@ class ValueSawmillOptimizer:
                         row_candidates.append(PlacedPiece(
                             x=round(bx, 2), y=round(y0, 2),
                             width=round(w, 2), height=round(t, 2),
-                            product=prod, quadrant=quadrant_idx, hits_defect=False
+                            product=prod, quadrant=quadrant_idx, hits_defect=False,
+                            note=phase_note
                         ))
                         row_val += prod.area_mm2 * prod.price_per_m3
                     if valid and row_val > best_val:
@@ -119,7 +135,8 @@ class ValueSawmillOptimizer:
         y_bot: float,
         y_top: float,
         outer_products: List[TimberProduct],
-        quadrant_idx: int
+        quadrant_idx: int,
+        phase_note: str = ""
     ) -> List[PlacedPiece]:
         if not outer_products or y_top <= y_bot + 2.0:
             return []
@@ -164,7 +181,8 @@ class ValueSawmillOptimizer:
                         col_candidates.append(PlacedPiece(
                             x=round(x0, 2), y=round(by, 2),
                             width=round(t, 2), height=round(w, 2),
-                            product=prod, quadrant=quadrant_idx, hits_defect=False
+                            product=prod, quadrant=quadrant_idx, hits_defect=False,
+                            note=phase_note
                         ))
                         col_val += prod.area_mm2 * prod.price_per_m3
                     if valid and col_val > best_val:
@@ -193,16 +211,10 @@ class ValueSawmillOptimizer:
         core_rotated: bool,
         all_core_products: List[TimberProduct]
     ) -> List[PlacedPiece]:
-        """
-        Platziert im Kernbereich [x_left, x_right] x [y_bot, y_top] primär das gewählte Kernmaß.
-        Wenn an einer Stelle ein Defekt/Loch liegt, wird automatisch auf kleinere/passende
-        Kernelemente aus all_core_products ausgewichen, statt den Platz ungenutzt zu lassen.
-        """
         pieces: List[PlacedPiece] = []
         pw = primary_core.height if core_rotated else primary_core.width
         ph = primary_core.width if core_rotated else primary_core.height
 
-        # Sortiere alle verfügbaren Kernprodukte absteigend nach Fläche/Preis für Ersatz-Füllung
         fallback_prods = sorted(
             all_core_products if all_core_products else [primary_core],
             key=lambda p: (p.area_mm2, p.price_per_m3),
@@ -220,10 +232,10 @@ class ValueSawmillOptimizer:
                     pieces.append(PlacedPiece(
                         x=round(curr_x, 2), y=round(curr_y, 2),
                         width=round(pw, 2), height=round(ph, 2),
-                        product=primary_core, quadrant=quad, hits_defect=False
+                        product=primary_core, quadrant=quad, hits_defect=False,
+                        note=f"Kernbalken ({self.PHASE_LABELS[quad]})"
                     ))
                 else:
-                    # Slot durch Defekt/Rand blockiert -> mit kleineren Kernelementen auffüllen, was geht
                     sub_placed = False
                     for sub_prod in fallback_prods:
                         for sw, sh in [(sub_prod.width, sub_prod.height), (sub_prod.height, sub_prod.width)]:
@@ -243,7 +255,8 @@ class ValueSawmillOptimizer:
                                         slot_items.append(PlacedPiece(
                                             x=round(sx, 2), y=round(sy, 2),
                                             width=round(sw, 2), height=round(sh, 2),
-                                            product=sub_prod, quadrant=quad, hits_defect=False
+                                            product=sub_prod, quadrant=quad, hits_defect=False,
+                                            note=f"Defekt-Ausweich-Kern ({self.PHASE_LABELS[quad]})"
                                         ))
                             if slot_items:
                                 pieces.extend(slot_items)
@@ -274,6 +287,7 @@ class ValueSawmillOptimizer:
         description: str = ""
     ) -> CuttingPlanCandidate:
         usable = log.usable_polygon
+        u_minx, _, u_maxx, _ = usable.bounds
         pw = core_product.height if core_rotated else core_product.width
         ph = core_product.width if core_rotated else core_product.height
 
@@ -288,7 +302,20 @@ class ValueSawmillOptimizer:
         pieces: List[PlacedPiece] = []
         warnings: List[str] = []
 
-        # 1. Kernbereich mit Defekt-Ausweichlogik auf kleinere Kernelemente füllen
+        # 1. Schnitt 1 (immer links) & Schnitt 2 (nach 90°-Drehung immer oben) -> bilden den 90°-Winkel
+        pieces.extend(self._fill_vertical_prism_wing(
+            usable, log.defects, x_start=x_left - self.kerf, direction=-1,
+            y_bot=y_bot, y_top=y_top, outer_products=outer_products, quadrant_idx=1,
+            phase_note=self.PHASE_LABELS[1]
+        ))
+        pieces.extend(self._fill_horizontal_cap(
+            usable, log.defects, y_start=y_top + self.kerf, direction=+1,
+            outer_products=outer_products, quadrant_idx=2,
+            x_min_limit=x_left + self.kerf, x_max_limit=u_maxx,
+            phase_note=self.PHASE_LABELS[2]
+        ))
+
+        # 2. Schnitt 3 & 4: Primär Kernbalken (Defekte durch passende Kernelemente aufgefüllt)
         core_pieces = self._pack_core_with_defect_fallback(
             usable=usable,
             defects=log.defects,
@@ -302,24 +329,17 @@ class ValueSawmillOptimizer:
         )
         pieces.extend(core_pieces)
 
-        # 2. Obere & untere Kappe (Schnitt 1 & 2)
-        pieces.extend(self._fill_horizontal_cap(
-            usable, log.defects, y_start=y_top + self.kerf, direction=+1,
-            outer_products=outer_products, quadrant_idx=1
-        ))
+        # Verbleibender Außenbereich für Schnitt 3 & 4 mit Seitenware auffüllen (mindere Priorität)
         pieces.extend(self._fill_horizontal_cap(
             usable, log.defects, y_start=y_bot - self.kerf, direction=-1,
-            outer_products=outer_products, quadrant_idx=2
-        ))
-
-        # 3. Linker & rechter Prismenflügel innerhalb [y_bot, y_top] (Schnitt 3 & 4)
-        pieces.extend(self._fill_vertical_prism_wing(
-            usable, log.defects, x_start=x_left - self.kerf, direction=-1,
-            y_bot=y_bot, y_top=y_top, outer_products=outer_products, quadrant_idx=3
+            outer_products=outer_products, quadrant_idx=3,
+            x_min_limit=u_minx, x_max_limit=u_maxx,
+            phase_note="Restauffüllung Schnitt 3 (Unten – Seite)"
         ))
         pieces.extend(self._fill_vertical_prism_wing(
             usable, log.defects, x_start=x_right + self.kerf, direction=+1,
-            y_bot=y_bot, y_top=y_top, outer_products=outer_products, quadrant_idx=4
+            y_bot=y_bot, y_top=y_top, outer_products=outer_products, quadrant_idx=4,
+            phase_note="Restauffüllung Schnitt 4 (Rechts – Seite)"
         ))
 
         return self.recalculate_plan_metrics(
@@ -351,9 +371,11 @@ class ValueSawmillOptimizer:
         total_value_eur = 0.0
         core_value_eur = 0.0
 
-        for p in pieces:
+        for idx, p in enumerate(pieces):
             p.grain = self._classify_grain(p.polygon, log.pith_x, log.pith_y)
             p.hits_defect = self._hits_defect(p.polygon, log.defects)
+            if not usable.buffer(1.0).contains(p.polygon):
+                warn_list.append(f"Stück #{idx+1} ({p.dimension_label}) liegt außerhalb des Nutzholzes.")
             area = p.width * p.height
             vol_m3 = (area / 1_000_000.0) * length_m
             val = vol_m3 * p.product.price_per_m3
@@ -382,7 +404,7 @@ class ValueSawmillOptimizer:
             yield_percent=round(yield_pct, 1),
             total_volume_m3=round(total_vol_m3, 4),
             score=round(score, 2),
-            warnings=warn_list
+            warnings=list(dict.fromkeys(warn_list))
         )
 
     def generate_candidate_plans(
@@ -429,7 +451,7 @@ class ValueSawmillOptimizer:
                             all_core_products=core_products,
                             plan_id=f"{core_prod.id}-{cols}x{rows}-{'R' if rot else 'N'}",
                             title=f"{cols}×{rows} Kern ({int(pw)}×{int(ph)}) + Seitenware",
-                            description=f"Kernraster {cols}×{rows} ({int(pw)}×{int(ph)} mm), Defekte mit kleineren Kernen aufgefüllt."
+                            description=f"Schnitt 1 (links) & Schnitt 2 (oben ↻90°) für 90°-Winkel; Schnitt 3 & 4 primär {cols}×{rows} Kern ({int(pw)}×{int(ph)} mm), Rest mit Seitenware."
                         )
                         all_valid.append(plan)
 
@@ -437,7 +459,9 @@ class ValueSawmillOptimizer:
             fb_prod = core_products[0] if core_products else TimberProduct("C-80x100", 80, 100, "core", 450.0)
             return [self.evaluate_prism_plan(
                 log, fb_prod, 1, 1, False, outer_products, weights,
-                all_core_products=core_products, title="Option 1: Basis-Schnittplan"
+                all_core_products=core_products,
+                title="Option 1: Basis-Schnittplan",
+                description="Schnitt 1 (links) & Schnitt 2 (oben ↻90°) für 90°-Winkel; Schnitt 3 & 4 mit Basiskern."
             )]
 
         all_valid.sort(key=lambda p: (p.score, p.total_value_eur), reverse=True)

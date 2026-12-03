@@ -12,11 +12,11 @@ class DataRepository:
     @staticmethod
     def default_pricing_matrix() -> List[TimberProduct]:
         return [
-            # Kernbalken (Center-First)
+            # Kernbalken (Primär Schnitt 3 & 4)
             TimberProduct("C-80x100", 80, 100, "core", price_per_m3=460.0, priority=1),
             TimberProduct("C-45x100", 45, 100, "core", price_per_m3=430.0, priority=2),
             TimberProduct("C-32x100", 32, 100, "core", price_per_m3=410.0, priority=3),
-            # Seitenware / Dependent Cuts (Phasen 1 bis 4)
+            # Seitenware (Primär Schnitt 1 links & Schnitt 2 oben, sowie Restauffüllung)
             TimberProduct("O-25x100", 25, 100, "outer", price_per_m3=360.0, priority=1),
             TimberProduct("O-23x100", 23, 100, "outer", price_per_m3=345.0, priority=2),
             TimberProduct("O-18x100", 18, 100, "outer", price_per_m3=320.0, priority=3),

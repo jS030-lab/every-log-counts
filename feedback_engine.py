@@ -13,10 +13,10 @@ class FeedbackLearner:
 
     def _load_weights(self) -> Dict[str, float]:
         default = {
-            "economic_value_weight": 1.0,    # Gewichtung des Verkaufswerts (€)
-            "core_priority_weight": 1.25,    # Bevorzugung hochwertiger Kernware
-            "quadrant_balance_weight": 0.4,  # Gleichmäßige Ausnutzung aller 4 Dreh-Phasen
-            "pith_centering_bonus": 0.35     # Bonus, wenn Markröhre im Kern eingeschlossen ist
+            "economic_value_weight": 1.0,
+            "core_priority_weight": 1.25,
+            "quadrant_balance_weight": 0.4,
+            "pith_centering_bonus": 0.35
         }
         if os.path.exists(self.WEIGHTS_FILE):
             with open(self.WEIGHTS_FILE, "r", encoding="utf-8") as f:
@@ -37,26 +37,21 @@ class FeedbackLearner:
         manual_shift_y: float,
         preference_tag: str,
         commit_to_training: bool
-    ):
-        """
-        Übernimmt die Bediener-Entscheidung optional ins KI-Training.
-        Bei einmaligen Sonderaufträgen (commit_to_training=False) bleiben die Gewichte unberührt.
-        """
+    ) -> bool:
         if not commit_to_training:
             return False
 
         if preference_tag == "Maximaler Gesamtumsatz (€)":
             self.weights["economic_value_weight"] = round(min(2.5, self.weights["economic_value_weight"] + 0.15), 2)
-        elif preference_tag == "Fokus auf Kernbalken (Center-First)":
+        elif preference_tag == "Fokus auf Kernbalken (Schnitt 3 & 4)":
             self.weights["core_priority_weight"] = round(min(2.5, self.weights["core_priority_weight"] + 0.15), 2)
-        elif preference_tag == "Gleichmäßige 4-Quadranten-Ausnutzung":
+        elif preference_tag == "Sauberer 90°-Anschnitt (Schnitt 1 links & Schnitt 2 oben)":
             self.weights["quadrant_balance_weight"] = round(min(2.0, self.weights["quadrant_balance_weight"] + 0.15), 2)
         elif preference_tag == "Markröhre (Pith) sauber im Kern fassen":
             self.weights["pith_centering_bonus"] = round(min(1.5, self.weights["pith_centering_bonus"] + 0.15), 2)
 
         self.save_weights()
 
-        # Trainingsdatensatz für späteres neuronales Netz mitschreiben
         sample = {
             "timestamp": datetime.now().isoformat(),
             "log_id": log_id,
