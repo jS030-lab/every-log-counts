@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log Cut Optimizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Log cut optimizer</h1>
+    <p>Value-driven cutting plan: centre beams first, side boards after, replanned when the wood shows a defect.</p>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="col left">
+    <div id="inputs"></div>
+    <div id="products"></div>
+  </aside>
+
+  <section class="col mid">
+    <div class="card viewcard">
+      <div class="viewbar">
+        <div class="tabs" id="viewtabs" role="tablist">
+          <button class="tab on" role="tab" data-view="pattern">Cut pattern</button>
+          <button class="tab" role="tab" data-view="saw">Saw view</button>
+        </div>
+        <div class="legend">
+          <span><i class="lg center"></i>Centre</span><span><i class="lg side"></i>Side</span><span><i class="lg extra"></i>Other tree</span><span><i class="lg dft"></i>Defect</span><span><i class="lg found"></i>Found while cutting</span>
+        </div>
+      </div>
+      <div class="fig"><svg id="svg" role="img" aria-label="Log cross-section with cutting plan"></svg></div>
+      <p class="note" id="viewhint"></p>
+    </div>
+    <div id="stepcard"></div>
+  </section>
+
+  <aside class="col right" id="plan"></aside>
+</main>
+
+<!-- Excel reader (only needed for .xlsx import; CSV works without it) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<!-- core model -->
+<script src="js/core/Geometry.js"></script>
+<script src="js/core/Products.js"></script>
+<script src="js/core/Defect.js"></script>
+<script src="js/io/TableImport.js"></script>
+<!-- optimizer -->
+<script src="js/optimizer/IntervalPacker.js"></script>
+<script src="js/optimizer/RegionPlanner.js"></script>
+<script src="js/optimizer/CutPlanner.js"></script>
+<!-- cutting process -->
+<script src="js/plan/SawSequence.js"></script>
+<script src="js/plan/CuttingSession.js"></script>
+<script src="js/plan/PlanHistory.js"></script>
+<!-- interface -->
+<script src="js/ui/Dom.js"></script>
+<script src="js/ui/LogView.js"></script>
+<script src="js/ui/InputPanel.js"></script>
+<script src="js/ui/ProductPanel.js"></script>
+<script src="js/ui/PlanPanel.js"></script>
+<script src="js/ui/StepCard.js"></script>
+<script src="js/ui/ReplanDialog.js"></script>
+<script src="js/app/App.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
