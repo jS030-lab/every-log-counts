@@ -26,6 +26,7 @@
       this.produced = o.produced || [];
       this.done = o.done || [];           // { step, result, note, time, version }
       this.discovered = o.discovered || []; // Defect json found during cutting
+      this.loadTheta = o.loadTheta || 0;    // angle the log is turned before loading
     }
 
     static fromPlan(plan, settings, log) {
@@ -33,6 +34,7 @@
         R: log.d / 2, length: +settings.length, kerf: +settings.kerf, pith: { x: +log.pithX || 0, y: +log.pithY || 0 },
       });
       s.block = { region: new LCO.Region(log.d / 2), theta: plan.theta, plan };
+      s.loadTheta = plan.theta;
       s.normalize();
       return s;
     }
@@ -56,6 +58,7 @@
       const logVol = Math.PI * this.R * this.R * this.length / 1e9;
       return {
         value: sum(all, 'value'), volume: sum(all, 'volume'), pieces: all.length,
+        beams: all.reduce((a, p) => a + Math.max(1, (p.cuts || []).length), 0),
         producedValue: sum(this.produced, 'value'), producedCount: this.produced.length,
         logVolume: logVol, yield: logVol ? sum(all, 'volume') / logVol : 0,
       };
@@ -90,7 +93,12 @@
     // ---------- actions ----------
 
     execute(step, feedback) {
-      if (step.kind === 'h') {
+      if (step.kind === 'x') {
+        // cross-cut to length: nothing changes in the cross-section
+      } else if (step.kind === 'h' && step.axis === 'u') {
+        this.block.region = this.block.region.withPlan(-1, 0, -step.at, this.block.theta);
+        this.block.cornerDone = true;
+      } else if (step.kind === 'h') {
         const b = this.block, th = b.theta, c = step.at;
         let keep, removed;
         if (step.side > 0) { keep = b.region.withPlan(0, 1, c, th); removed = b.region.withPlan(0, -1, -c, th); }
@@ -100,10 +108,24 @@
           const L = b.plan.layers.find(x => x.id === step.removes);
           if (L) { L.removed = true; this.units.push(this._unit(L, removed, th)); }
         }
+      } else if (step.kind === 'r') {
+        const u = this.units.find(x => x.id === step.unitId);
+        if (u) {
+          const th = u.theta, c = step.at;
+          const removed = u.region.withPlan(1, 0, c, th);
+          u.region = u.region.withPlan(-1, 0, -c, th);
+          if (step.removes) {
+            const pcs = u.pieces.filter(p => p.segId === step.removes || p.id === step.removes);
+            u.pieces = u.pieces.filter(p => !pcs.includes(p));
+            if (u.layer.segments) u.layer.segments = u.layer.segments.filter(sg => sg.id !== step.removes);
+            if (pcs.length === 1) this.produced.push(Object.assign({}, pcs[0], { stepNo: this.done.length + 1 }));
+            else if (pcs.length > 1) this.units.unshift({ id: 'k-' + step.removes, kind: 'stack', layer: clone(u.layer), theta: th, region: removed, pieces: pcs });
+          }
+        }
       } else {
         const u = this.units.find(x => x.id === step.unitId);
         if (u) {
-          u.region = u.region.withPlan(-1, 0, -step.at, u.theta);
+          u.region = u.region.withPlan(0, 1, step.at, u.theta);
           if (step.removes) {
             const p = u.pieces.find(x => x.id === step.removes);
             if (p) { u.pieces = u.pieces.filter(x => x !== p); this.produced.push(Object.assign({}, p, { stepNo: this.done.length + 1 })); }
@@ -112,11 +134,11 @@
       }
       this.done.push(Object.assign({ step: clone(step), time: new Date().toISOString() }, feedback || {}));
       this.normalize();
-      if (!this.block && !this.units.length) this.status = 'finished';
+      if (!this.block && !this.units.length && !this.steps().length) this.status = 'finished';
     }
 
     _unit(L, region, theta) {
-      return { id: 'u-' + L.id, layer: clone(L), theta, region, pieces: this.block.plan.pieces.filter(p => p.layerId === L.id) };
+      return { id: 'u-' + L.id, kind: 'layer', layer: clone(L), theta, region, pieces: this.block.plan.pieces.filter(p => p.layerId === L.id) };
     }
 
     /** Turn finished material into pieces or units once no cut is needed any more. */
@@ -127,10 +149,15 @@
           this.block = null;
         }
       }
-      for (const u of this.units.slice()) {
-        if (!LCO.SawSequence.unitSteps(this, u).length) {
-          for (const p of u.pieces) this.produced.push(Object.assign({}, p, { stepNo: this.done.length }));
-          this.units = this.units.filter(x => x !== u);
+      for (let guard = 0; guard < 50; guard++) {
+        const u = this.units.find(x => !LCO.SawSequence.unitSteps(this, x).length);
+        if (!u) break;
+        this.units = this.units.filter(x => x !== u);
+        if (u.kind === 'stack') { for (const p of u.pieces) this.produced.push(Object.assign({}, p, { stepNo: this.done.length })); continue; }
+        // a layer that needs no more cuts across: its last segment may still need splitting
+        for (const sg of LCO.SawSequence.segments(u)) {
+          if (sg.pieces.length === 1) this.produced.push(Object.assign({}, sg.pieces[0], { stepNo: this.done.length }));
+          else this.units.unshift({ id: 'k-' + sg.id, kind: 'stack', layer: clone(u.layer), theta: u.theta, region: u.region, pieces: sg.pieces });
         }
       }
     }
@@ -138,6 +165,7 @@
     replaceBlockPlan(plan) {
       this.block.theta = plan.theta;
       this.block.plan = plan;
+      if (plan.cornerU == null) this.block.cornerDone = true;
       this.normalize();
     }
 
@@ -145,7 +173,8 @@
       const u = this.units.find(x => x.id === unitId);
       if (!u) return;
       u.pieces = strip.pieces;
-      u.layer = Object.assign(u.layer, { intervals: strip.layer.intervals });
+      u.layer = Object.assign(u.layer, { segments: strip.layer.segments || [] });
+      u.kind = 'layer';
       this.normalize();
     }
 
@@ -153,9 +182,9 @@
 
     toJSON() {
       return {
-        R: this.R, length: this.length, kerf: this.kerf, pith: this.pith, status: this.status,
-        block: this.block ? { region: this.block.region.toJSON(), theta: this.block.theta, plan: this.block.plan } : null,
-        units: this.units.map(u => ({ id: u.id, layer: u.layer, theta: u.theta, region: u.region.toJSON(), pieces: u.pieces })),
+        R: this.R, length: this.length, kerf: this.kerf, pith: this.pith, status: this.status, loadTheta: this.loadTheta,
+        block: this.block ? { region: this.block.region.toJSON(), theta: this.block.theta, plan: this.block.plan, cornerDone: !!this.block.cornerDone } : null,
+        units: this.units.map(u => ({ id: u.id, kind: u.kind, layer: u.layer, theta: u.theta, region: u.region.toJSON(), pieces: u.pieces })),
         produced: this.produced, done: this.done, discovered: this.discovered,
       };
     }
@@ -163,7 +192,7 @@
     static fromJSON(j) {
       const o = clone(j);
       if (o.block) o.block.region = LCO.Region.fromJSON(o.block.region);
-      o.units = (o.units || []).map(u => Object.assign(u, { region: LCO.Region.fromJSON(u.region) }));
+      o.units = (o.units || []).map(u => Object.assign(u, { kind: u.kind || 'layer', region: LCO.Region.fromJSON(u.region) }));
       return new CuttingSession(o);
     }
 

@@ -1,76 +1,123 @@
 /**
- * Top-level optimizer: picks the best orientation for a log or for the
- * remaining block, and builds the alternatives offered after a defect.
+ * Top-level planning service used by the app. It configures the
+ * PatternOptimizer from the user's settings, chooses which orientations are
+ * allowed, and builds the alternatives offered after a defect.
  */
 (function (LCO) {
   'use strict';
 
-  const { norm180 } = LCO.Geom;
-
   class CutPlanner {
-    /** settings as for RegionPlanner (wane values in %). */
-    constructor(settings) { this.settings = settings; }
+    /** settings: kerf, waneSide %, waneCenter %, margin, length, mode, maxCenterRows, keepPith, allowRotate, resolution */
+    constructor(settings) {
+      this.settings = settings;
+      this.lengths = new LCO.LengthPlanner(+settings.length, +settings.kerf);
+    }
 
-    planner(overrides) {
-      const s = Object.assign({}, this.settings, overrides || {});
-      return new LCO.RegionPlanner({
-        kerf: +s.kerf, waneSide: (+s.waneSide || 0) / 100, waneCenter: (+s.waneCenter || 0) / 100,
+    /** Cross-section sizes from order lines; lines already cut (produced) are taken off. */
+    sections(lines, session) {
+      const used = new Map();
+      if (session) for (const p of session.produced) for (const c of p.cuts || []) used.set(c.lineId, (used.get(c.lineId) || 0) + 1);
+      return this.lengths.sections(lines, used);
+    }
+
+    optimizer() {
+      const s = this.settings;
+      return new LCO.PatternOptimizer({
+        // every piece must be a full rectangle inside the wood: no wane (bark edge) allowed
+        kerf: +s.kerf, waneSide: 0, waneCenter: 0,
         margin: +s.margin || 0, length: +s.length, mode: s.mode, maxCenterRows: +s.maxCenterRows || 1,
-        keepPith: !!s.keepPith,
+        keepPith: !!s.keepPith, resolution: +s.resolution || 2,
       });
     }
 
-    /** Orientations worth trying for a whole round log. */
+    /**
+     * Loading angles for a round log. Turning only helps when there are defects
+     * (a clean round log is the same from every side). Angles are between
+     * -75° and +90° so the turn instruction is never more than a quarter turn.
+     */
     logThetas(defects) {
-      if (!defects.length) return [0];
+      if (!defects.length || this.settings.allowRotate === false) return [0];
       const out = [];
-      for (let a = 0; a < 180; a += 15) out.push(a);
+      for (let a = -75; a <= 90; a += 15) out.push(a);
       return out;
     }
 
-    /** A block that already has flat faces can only be cut parallel or square to them. */
-    blockThetas(theta) { return [norm180(theta), norm180(theta + 90)]; }
+    /** A block with flat faces can only be cut parallel or square to them. */
+    blockThetas(theta) { return [theta, theta + 90 > 90 ? theta - 90 : theta + 90]; }
 
-    best(region, thetas, products, defects, pith) {
-      const rp = this.planner();
-      let best = null;
-      for (const th of thetas) {
-        const pl = rp.plan(region, th, products, defects, pith);
-        if (!best || pl.objective > best.objective + 1e-6) best = pl;
-      }
-      return best;
+    /** Whole log: the first two cuts open a 90° corner (top face, then side face). */
+    bestForLog(region, products, defects, pith) {
+      return this.optimizer().best(region, this.logThetas(defects), products, defects, pith, { corner: true });
+    }
+
+    bestForBlock(region, theta, products, defects, pith) {
+      return this.optimizer().best(region, this.blockThetas(theta), products, defects, pith);
+    }
+
+    /** Products with their ordered quantity reduced by what is already used. */
+    static remaining(products, used) {
+      return products.map(p => (p.maxQty == null ? p : Object.assign(Object.create(Object.getPrototypeOf(p)), p, { maxQty: p.maxQty - (used.get(p.id) || 0) })))
+        .filter(p => p.maxQty == null || p.maxQty > 0);
+    }
+
+    static count(pieces, into) {
+      const m = into || new Map();
+      for (const p of pieces) m.set(p.productId, (m.get(p.productId) || 0) + 1);
+      return m;
     }
 
     /**
-     * Alternatives for the remaining block after a confirmed defect:
-     *  keep  – same orientation, completely re-optimised
-     *  turn  – block turned 90°, new cut orientation
-     *  extras – best orientation, also using orders planned for other trees
+     * Recalculate everything that is not cut yet: the block on the saw (in
+     * orientation theta) and every sawn-off layer still to be resawn, using
+     * the order quantities that are still open. Works on the given session.
      */
-    blockOptions(region, theta, products, extraProducts, defects, pith) {
-      const rp = this.planner();
-      const opts = [];
-      const keep = rp.plan(region, norm180(theta), products, defects, pith);
-      opts.push({ key: 'keep', title: 'Same orientation, new plan', plan: keep });
-      const turn = rp.plan(region, norm180(theta + 90), products, defects, pith);
-      opts.push({ key: 'turn', title: 'Turn the block 90°, new cut orientation', plan: turn });
-      if (extraProducts.length) {
-        const all = products.concat(extraProducts);
-        const a = rp.plan(region, norm180(theta), all, defects, pith);
-        const b = rp.plan(region, norm180(theta + 90), all, defects, pith);
-        const cands = [a, b, rp.repack(region, keep.theta, keep.layers, all, defects, pith), rp.repack(region, turn.theta, turn.layers, all, defects, pith)];
-        const best = cands.reduce((m, x) => (x.objective > m.objective + 1e-6 ? x : m));
-        opts.push({ key: 'extras', title: 'Add orders from other trees (Excel)', plan: best });
+    replanRemaining(s, theta, products, defects, pith) {
+      const opt = this.optimizer();
+      const used = CutPlanner.count(s.produced);
+      if (s.block) {
+        const plan = opt.solve(s.block.region, theta, CutPlanner.remaining(products, used), defects, pith);
+        s.replaceBlockPlan(plan);
+        CutPlanner.count(plan.pieces, used);
       }
-      return opts;
+      for (const u of s.units.slice()) {
+        const strip = opt.planLayer(u.region, u.theta, u.layer, CutPlanner.remaining(products, used), defects, pith);
+        s.replaceUnitPieces(u.id, strip);
+        CutPlanner.count(strip.pieces, used);
+      }
+      return s;
     }
 
-    /** Alternatives for one separated layer (board) with a defect in it. */
-    unitOptions(unit, products, extraProducts, defects, pith) {
-      const rp = this.planner();
-      const opts = [{ key: 'keep', title: 'Re-cut this board around the defect', strip: rp.planStrip(unit.region, unit.theta, unit.layer, products, defects, pith) }];
-      if (extraProducts.length) {
-        opts.push({ key: 'extras', title: 'Also use orders from other trees (Excel)', strip: rp.planStrip(unit.region, unit.theta, unit.layer, products.concat(extraProducts), defects, pith) });
+    /**
+     * Alternatives after a confirmed defect. Each one recalculates the whole
+     * remaining process from this point:
+     *  keep   – block in the same orientation
+     *  turn   – block turned 90°, new cut orientation
+     *  extras – best orientation, also using orders planned for other trees
+     */
+    /**
+     * lines / extraLines: order lines (with lengths). Each option replans the
+     * whole remaining process and then assigns the ordered lengths.
+     */
+    remainingOptions(session, lines, extraLines, defects, pith) {
+      const opts = [];
+      const make = (key, title, theta, ls) => {
+        const c = session.clone();
+        this.replanRemaining(c, theta, this.sections(ls, c), defects, pith);
+        this.lengths.assign(c, ls);
+        return { key, title, session: c, value: c.summary().value };
+      };
+      if (session.block) {
+        const [a, b] = this.blockThetas(session.block.theta);
+        opts.push(make('keep', 'Same orientation, everything recalculated', a, lines));
+        opts.push(make('turn', 'Turn the block 90°, new cut orientation', b, lines));
+        if (extraLines.length) {
+          const all = lines.concat(extraLines);
+          const x = make('extras', 'Add orders from other trees (Excel)', a, all), y = make('extras', 'Add orders from other trees (Excel)', b, all);
+          opts.push(y.value > x.value + 1e-6 ? y : x);
+        }
+      } else {
+        opts.push(make('keep', 'Recalculate all remaining layers', 0, lines));
+        if (extraLines.length) opts.push(make('extras', 'Also use orders from other trees (Excel)', 0, lines.concat(extraLines)));
       }
       return opts;
     }

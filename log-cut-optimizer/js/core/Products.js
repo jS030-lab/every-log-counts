@@ -20,14 +20,15 @@
       this.enabled = o.enabled !== false;
       this.source = o.source || 'matrix';
       this.origin = o.origin || '';
+      this.len = +o.len > 0 ? +o.len : null; // piece length in mm (null = whole log length)
     }
     get label() { return `${this.t}×${this.w}`; }
     get valid() { return this.t > 0 && this.w > 0; }
     volume(lengthMm) { return this.t * this.w * lengthMm / 1e9; }
     value(lengthMm) { return this.price * this.volume(lengthMm); }
     toJSON() {
-      const { id, t, w, price, zone, maxQty, enabled, source, origin } = this;
-      return { id, t, w, price, zone, maxQty, enabled, source, origin };
+      const { id, t, w, price, zone, maxQty, enabled, source, origin, len } = this;
+      return { id, t, w, price, zone, maxQty, enabled, source, origin, len };
     }
   }
 
@@ -37,18 +38,21 @@
     }
 
     /**
-     * Sizes from the interview use case. Prices are placeholders:
-     * replace them with your own price matrix (Preismatrix).
+     * Sample order list: sizes from the interview use case, ordered in larger
+     * quantities than one log can give, so the optimizer has to choose.
+     * Prices are placeholders: replace them with your own price matrix.
      */
     static defaults() {
       return new PriceMatrix([
-        { t: 80, w: 100, price: 520, zone: 'center' },
-        { t: 45, w: 100, price: 480, zone: 'center' },
-        { t: 32, w: 100, price: 460, zone: 'center' },
-        { t: 18, w: 80, price: 380, zone: 'any' },
-        { t: 25, w: 100, price: 420, zone: 'side' },
-        { t: 23, w: 100, price: 410, zone: 'side' },
-        { t: 18, w: 100, price: 390, zone: 'side' },
+        { t: 80, w: 100, price: 520, zone: 'center', maxQty: 8, len: 4000 },
+        { t: 80, w: 100, price: 560, zone: 'center', maxQty: 4, len: 1000 },
+        { t: 80, w: 100, price: 530, zone: 'center', maxQty: 4, len: 3000 },
+        { t: 45, w: 100, price: 480, zone: 'center', maxQty: 10 },
+        { t: 32, w: 100, price: 460, zone: 'center', maxQty: 10 },
+        { t: 18, w: 80, price: 380, zone: 'any', maxQty: 20 },
+        { t: 25, w: 100, price: 420, zone: 'side', maxQty: 20 },
+        { t: 23, w: 100, price: 410, zone: 'side', maxQty: 20 },
+        { t: 18, w: 100, price: 390, zone: 'side', maxQty: 20 },
       ]);
     }
 
@@ -76,6 +80,7 @@
           price: T.num(T.pick(r, T.COLS.price)) || 0,
           zone: String(T.pick(r, T.COLS.zone) || 'any').toLowerCase().trim(),
           maxQty: T.pick(r, T.COLS.qty),
+          len: T.num(T.pick(r, T.COLS.len)) || null,
         });
       }
       return new PriceMatrix(list);
@@ -100,6 +105,7 @@
           tree: String(T.pick(r, T.COLS.tree) || ''),
           t: Math.min(dims[0], dims[1]), w: Math.max(dims[0], dims[1]),
           qty: Math.max(1, Math.floor(T.num(T.pick(r, T.COLS.qty)) || 1)),
+          len: T.num(T.pick(r, T.COLS.len)) || null,
           price,
         });
       });
@@ -108,7 +114,7 @@
     /** Products with limited quantity, usable anywhere in the log. */
     products() {
       return this.rows.filter(r => r.use && r.qty > 0).map(r => new Product({
-        id: 'x-' + r.id, t: r.t, w: r.w, price: r.price, zone: 'any', maxQty: r.qty,
+        id: 'x-' + r.id, t: r.t, w: r.w, price: r.price, zone: 'any', maxQty: r.qty, len: r.len,
         source: 'extra', origin: [r.order, r.tree].filter(Boolean).join(' · '),
       }));
     }

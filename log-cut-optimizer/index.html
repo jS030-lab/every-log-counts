@@ -6,13 +6,16 @@
 <title>Log Cut Optimizer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=6">
 </head>
 <body>
 <header class="top">
   <div>
-    <h1>Log cut optimizer</h1>
-    <p>Value-driven cutting plan: centre beams first, side boards after, replanned when the wood shows a defect.</p>
+    <h1 data-i18n="Log cut optimizer">Log cut optimizer</h1>
+    <p data-i18n="Value-driven cutting plan: centre beams first, side boards after, replanned when the wood shows a defect.">Value-driven cutting plan: centre beams first, side boards after, replanned when the wood shows a defect.</p>
+  </div>
+  <div class="lang" role="group" aria-label="Language / Sprache">
+    <button class="langbtn" data-lang="en">EN</button><button class="langbtn" data-lang="de">DE</button>
   </div>
 </header>
 
@@ -26,17 +29,23 @@
     <div class="card viewcard">
       <div class="viewbar">
         <div class="tabs" id="viewtabs" role="tablist">
-          <button class="tab on" role="tab" data-view="pattern">Cut pattern</button>
-          <button class="tab" role="tab" data-view="saw">Saw view</button>
+          <button class="tab on" role="tab" data-view="pattern" data-i18n="Cut pattern">Cut pattern</button>
+          <button class="tab" role="tab" data-view="saw" data-i18n="Saw view">Saw view</button>
+          <button class="tab" role="tab" data-view="length" data-i18n="Side and top view">Side and top view</button>
         </div>
         <div class="legend">
-          <span><i class="lg center"></i>Centre</span><span><i class="lg side"></i>Side</span><span><i class="lg extra"></i>Other tree</span><span><i class="lg dft"></i>Defect</span><span><i class="lg found"></i>Found while cutting</span>
+          <span><i class="lg center"></i><b data-i18n="Centre">Centre</b></span><span><i class="lg side"></i><b data-i18n="Side">Side</b></span><span><i class="lg extra"></i><b data-i18n="Other tree">Other tree</b></span><span><i class="lg dft"></i><b data-i18n="Defect">Defect</b></span><span><i class="lg found"></i><b data-i18n="Found while cutting">Found while cutting</b></span>
+        </div>
+        <div class="legend cuts">
+          <span><i class="lg line c-open"></i><b data-i18n="Opening / 90° corner">Opening / 90° corner</b></span><span><i class="lg line c-layer"></i><b data-i18n="Layer cut">Layer cut</b></span><span><i class="lg line c-resaw"></i><b data-i18n="Resaw / edge">Resaw / edge</b></span><span><i class="lg line c-split"></i><b data-i18n="Split stack">Split stack</b></span>
         </div>
       </div>
       <div class="fig"><svg id="svg" role="img" aria-label="Log cross-section with cutting plan"></svg></div>
       <p class="note" id="viewhint"></p>
+      <div id="lenedit" class="lenedit"></div>
     </div>
     <div id="stepcard"></div>
+    <div id="busy" class="busy" hidden><span class="spin" aria-hidden="true"></span><span data-i18n="Calculating the optimal cutting pattern…">Calculating the optimal cutting pattern…</span></div>
   </section>
 
   <aside class="col right" id="plan"></aside>
@@ -46,27 +55,28 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
 <!-- core model -->
-<script src="js/core/Geometry.js"></script>
-<script src="js/core/Products.js"></script>
-<script src="js/core/Defect.js"></script>
-<script src="js/io/TableImport.js"></script>
+<script src="js/i18n/I18n.js?v=6"></script>
+<script src="js/core/Geometry.js?v=6"></script>
+<script src="js/core/Products.js?v=6"></script>
+<script src="js/core/Defect.js?v=6"></script>
+<script src="js/io/TableImport.js?v=6"></script>
 <!-- optimizer -->
-<script src="js/optimizer/IntervalPacker.js"></script>
-<script src="js/optimizer/RegionPlanner.js"></script>
-<script src="js/optimizer/CutPlanner.js"></script>
+<script src="js/optimizer/PatternOptimizer.js?v=6"></script>
+<script src="js/optimizer/LengthPlanner.js?v=6"></script>
+<script src="js/optimizer/CutPlanner.js?v=6"></script>
 <!-- cutting process -->
-<script src="js/plan/SawSequence.js"></script>
-<script src="js/plan/CuttingSession.js"></script>
-<script src="js/plan/PlanHistory.js"></script>
+<script src="js/plan/SawSequence.js?v=6"></script>
+<script src="js/plan/CuttingSession.js?v=6"></script>
+<script src="js/plan/PlanHistory.js?v=6"></script>
 <!-- interface -->
-<script src="js/ui/Dom.js"></script>
-<script src="js/ui/LogView.js"></script>
-<script src="js/ui/InputPanel.js"></script>
-<script src="js/ui/ProductPanel.js"></script>
-<script src="js/ui/PlanPanel.js"></script>
-<script src="js/ui/StepCard.js"></script>
-<script src="js/ui/ReplanDialog.js"></script>
-<script src="js/app/App.js"></script>
-<script src="js/main.js"></script>
+<script src="js/ui/Dom.js?v=6"></script>
+<script src="js/ui/LogView.js?v=6"></script>
+<script src="js/ui/InputPanel.js?v=6"></script>
+<script src="js/ui/ProductPanel.js?v=6"></script>
+<script src="js/ui/PlanPanel.js?v=6"></script>
+<script src="js/ui/StepCard.js?v=6"></script>
+<script src="js/ui/ReplanDialog.js?v=6"></script>
+<script src="js/app/App.js?v=6"></script>
+<script src="js/main.js?v=6"></script>
 </body>
 </html>

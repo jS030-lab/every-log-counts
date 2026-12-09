@@ -12,7 +12,7 @@
 
     get current() { return this.versions[this.versions.length - 1] || null; }
 
-    add(reason, note, session) {
+    add(reason, note, session, inputs) {
       const sum = session.summary();
       const prev = this.current;
       const v = {
@@ -23,6 +23,7 @@
         delta: prev ? sum.value - prev.value : 0,
         stepsDone: session.done.length,
         snapshot: session.toJSON(),
+        inputs: inputs || null,
       };
       this.versions.push(v);
       return v;
@@ -38,7 +39,7 @@
 
     toJSON() {
       return {
-        versions: this.versions.map(v => Object.assign({}, v, { snapshot: undefined })),
+        versions: this.versions.map(v => Object.assign({}, v, { snapshot: undefined, inputs: undefined })),
         feedback: this.feedback,
       };
     }

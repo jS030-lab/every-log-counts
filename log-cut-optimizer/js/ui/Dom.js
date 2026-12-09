@@ -6,13 +6,14 @@
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  const loc = () => (LCO.I18n && LCO.I18n.lang === 'de' ? 'de-DE' : 'en-GB');
   const fmt = {
-    eur: v => '€ ' + (Math.round(v * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-    eur0: v => '€ ' + Math.round(v).toLocaleString('de-DE'),
-    delta: v => (v >= 0 ? '+' : '−') + '€ ' + Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-    m3: v => v.toLocaleString('de-DE', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' m³',
-    pct: v => (v * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %',
-    time: iso => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    eur: v => '€ ' + (Math.round(v * 100) / 100).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    eur0: v => '€ ' + Math.round(v).toLocaleString(loc()),
+    delta: v => (v >= 0 ? '+' : '−') + '€ ' + Math.abs(v).toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    m3: v => v.toLocaleString(loc(), { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' m³',
+    pct: v => (v * 100).toLocaleString(loc(), { maximumFractionDigits: 1 }) + ' %',
+    time: iso => new Date(iso).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
     mm: v => Math.round(v) + ' mm',
   };
 

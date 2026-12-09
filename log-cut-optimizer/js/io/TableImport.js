@@ -14,6 +14,7 @@
     qty: ['qty', 'quantity', 'menge', 'anzahl', 'stk', 'stuck', 'stueck', 'pieces', 'maxqty'],
     price: ['price', 'preis', 'eurm3', 'priceeurm3', 'preiseurm3', 'pricem3', 'preism3', 'eur', 'euro', 'pricepm3'],
     zone: ['zone', 'bereich', 'position', 'lage'],
+    len: ['length', 'len', 'lange', 'laenge', 'lengthmm', 'langemm', 'l'],
     tree: ['tree', 'baum', 'stamm', 'log', 'treeid', 'baumnr'],
     order: ['order', 'auftrag', 'orderid', 'auftragsnr', 'id', 'kunde', 'customer'],
   };
