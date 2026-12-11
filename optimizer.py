@@ -8,10 +8,10 @@ from models import (
 
 class ValueSawmillOptimizer:
     PHASE_LABELS = {
-        1: "Schnitt 1 (Links – Seitenware)",
-        2: "Schnitt 2 (Oben ↻90° – Seitenware)",
-        3: "Schnitt 3 (Unten – Primär Kern / Rest Seite)",
-        4: "Schnitt 4 (Rechts – Primär Kern / Rest Seite)",
+        1: "Cut 1 (Left – side lumber)",
+        2: "Cut 2 (Oben ↻90° – Seitenware)",
+        3: "Cut 3 (Unten – Primary core / Remainder side stock)",
+        4: "Cut 4 (Rechts – Primary core / Remainder side stock)",
     }
 
     def __init__(self, kerf_mm: float = 3.5, defect_margin_mm: float = 4.0, defect_mode: str = "avoid"):
@@ -451,7 +451,7 @@ class ValueSawmillOptimizer:
                             all_core_products=core_products,
                             plan_id=f"{core_prod.id}-{cols}x{rows}-{'R' if rot else 'N'}",
                             title=f"{cols}×{rows} Kern ({int(pw)}×{int(ph)}) + Seitenware",
-                            description=f"Schnitt 1 (links) & Schnitt 2 (oben ↻90°) für 90°-Winkel; Schnitt 3 & 4 primär {cols}×{rows} Kern ({int(pw)}×{int(ph)} mm), Rest mit Seitenware."
+                            description=f"Section 1 (left) & Section 2 (top, rotated 90° clockwise) for 90° angles; Sections 3 & 4 primarily using {cols}×{rows} core ({int(pw)}×{int(ph)} mm), with the remainder filled using side stock"
                         )
                         all_valid.append(plan)
 
@@ -461,7 +461,7 @@ class ValueSawmillOptimizer:
                 log, fb_prod, 1, 1, False, outer_products, weights,
                 all_core_products=core_products,
                 title="Option 1: Basis-Schnittplan",
-                description="Schnitt 1 (links) & Schnitt 2 (oben ↻90°) für 90°-Winkel; Schnitt 3 & 4 mit Basiskern."
+                description="Section 1 (left) & Section 2 (top, rotated 90° clockwise) for 90° angles; Sections 3 & 4 with base core."
             )]
 
         all_valid.sort(key=lambda p: (p.score, p.total_value_eur), reverse=True)

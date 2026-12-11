@@ -1,7 +1,7 @@
 [
   {
     "log_id": "STAMM-01",
-    "name": "Fichte Standard (\u00d8 350 mm, leicht unrund)",
+    "name": "Spruce Standard (Dia 350 mm, slightly oval)",
     "diameter_mm": 350.0,
     "bark_thickness_mm": 14.0,
     "length_mm": 4000.0,
@@ -586,7 +586,7 @@
   },
   {
     "log_id": "STAMM-02",
-    "name": "Kiefer Stark (\u00d8 410 mm, oval)",
+    "name": "Pine Heavy (Dia 410 mm, oval)",
     "diameter_mm": 410.0,
     "bark_thickness_mm": 18.0,
     "length_mm": 4500.0,
@@ -1171,7 +1171,7 @@
   },
   {
     "log_id": "STAMM-03",
-    "name": "Tanne Ideal (\u00d8 320 mm, kreisrund)",
+    "name": "Fir Ideal (Dia 320 mm, round)",
     "diameter_mm": 320.0,
     "bark_thickness_mm": 12.0,
     "length_mm": 4000.0,
