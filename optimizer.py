@@ -9,9 +9,9 @@ from models import (
 class ValueSawmillOptimizer:
     PHASE_LABELS = {
         1: "Cut 1 (Left – side lumber)",
-        2: "Cut 2 (Oben ↻90° – Seitenware)",
-        3: "Cut 3 (Unten – Primary core / Remainder side stock)",
-        4: "Cut 4 (Rechts – Primary core / Remainder side stock)",
+        2: "Cut 2 (Top ↻90° – side lumber)",
+        3: "Cut 3 (Bottom – Primary core / Remainder side stock)",
+        4: "Cut 4 (Right – Primary core / Remainder side stock)",
     }
 
     def __init__(self, kerf_mm: float = 3.5, defect_margin_mm: float = 4.0, defect_mode: str = "avoid"):
@@ -283,7 +283,7 @@ class ValueSawmillOptimizer:
         center_x: float = 0.0,
         center_y: float = 0.0,
         plan_id: str = "PRISM",
-        title: str = "Prismenschnitt-Plan",
+        title: str = "Prism cutting plan",
         description: str = ""
     ) -> CuttingPlanCandidate:
         usable = log.usable_polygon
@@ -334,12 +334,12 @@ class ValueSawmillOptimizer:
             usable, log.defects, y_start=y_bot - self.kerf, direction=-1,
             outer_products=outer_products, quadrant_idx=3,
             x_min_limit=u_minx, x_max_limit=u_maxx,
-            phase_note="Restauffüllung Schnitt 3 (Unten – Seite)"
+            phase_note="Remnant Refill Cut 3 (Bottom – Side)"
         ))
         pieces.extend(self._fill_vertical_prism_wing(
             usable, log.defects, x_start=x_right + self.kerf, direction=+1,
             y_bot=y_bot, y_top=y_top, outer_products=outer_products, quadrant_idx=4,
-            phase_note="Restauffüllung Schnitt 4 (Rechts – Seite)"
+            phase_note="Remnant Refill Cut 4 (Right – Side)"
         ))
 
         return self.recalculate_plan_metrics(
@@ -360,7 +360,7 @@ class ValueSawmillOptimizer:
         cut_depths: List[float],
         weights: dict,
         plan_id: str = "PLAN",
-        title: str = "Schnittplan",
+        title: str = "Cutting plan",
         description: str = "",
         warnings: List[str] = None
     ) -> CuttingPlanCandidate:
@@ -450,7 +450,7 @@ class ValueSawmillOptimizer:
                             weights=weights,
                             all_core_products=core_products,
                             plan_id=f"{core_prod.id}-{cols}x{rows}-{'R' if rot else 'N'}",
-                            title=f"{cols}×{rows} Kern ({int(pw)}×{int(ph)}) + Seitenware",
+                            title=f"{cols}×{rows} core ({int(pw)}×{int(ph)}) + side lumber",
                             description=f"Section 1 (left) & Section 2 (top, rotated 90° clockwise) for 90° angles; Sections 3 & 4 primarily using {cols}×{rows} core ({int(pw)}×{int(ph)} mm), with the remainder filled using side stock"
                         )
                         all_valid.append(plan)
@@ -460,7 +460,7 @@ class ValueSawmillOptimizer:
             return [self.evaluate_prism_plan(
                 log, fb_prod, 1, 1, False, outer_products, weights,
                 all_core_products=core_products,
-                title="Option 1: Basis-Schnittplan",
+                title="Option 1: Basic Cutting plan",
                 description="Section 1 (left) & Section 2 (top, rotated 90° clockwise) for 90° angles; Sections 3 & 4 with base core."
             )]
 

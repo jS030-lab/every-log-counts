@@ -1,8 +1,36 @@
-# Sawmill Cutting Plan Prototype (1st Cut Optimization)
+# CANTCRAFT — Sawmill Automated Cutting Plan
 
-An interactive prototype built with **Python**, **Streamlit**, **Shapely**, **Matplotlib**, and **NumPy** to simulate and optimize the **first cut from the left** on a log cross-section for an angle-saw / multi-pass cutting workflow.
+**CANTCRAFT** is an interactive Streamlit application for planning, optimizing, and manually fine-tuning cutting patterns for roundwood log cross-sections in a sawmill workflow.
 
-Instead of treating the first cut purely as scrap, this prototype extracts usable beams/boards directly from the left cut section, evaluates potential yield in the remaining log, creates a straight reference/support face, and adapts scoring weights based on operator feedback.
+---
+## Overview & Core Features
+
+### 1. Log & Timber Quality Configuration (Sidebar)
+* **Select log cross-section:** Choose an existing roundwood cross-section (`logs`) as the basis for optimization.
+* **Adjust log dimensions & pith position:** Configure log length (`mm`), bark thickness (`mm`), and pith coordinates (`X` and `Y` in `mm`).
+
+### 2. Timber Assortment & Pricing (Sidebar)
+* **Select core & side lumber:** Filter available products in the `core` (core cants, e.g., Cut 3 & Cut 4) and `outer` (side lumber, e.g., Cut 1 left, Cut 2 top, and fill cuts) categories.
+* **Add new assortment items:** Create custom products with category, width (`mm`), height (`mm`), matrix price (`EUR/m³`), priority, and optional label; new items are added to the selection and persisted to `preismatrix.json`.
+* **Edit prices live:** Update per-cubic-meter prices (`EUR/m³`) directly in the UI and persist changes to `preismatrix.json`.
+* **Saw & tolerance settings:** Configure saw kerf width (`mm`) and defect clearance margin (`mm`).
+
+### 3. Candidate Cutting Plans & Optimization
+* **Compare optimization candidates:** Generate four candidate cutting plans based on the selected log, assortment, pricing, saw tolerances, and current optimizer weights (`learner.weights`).
+* **Select a candidate plan:** Choose among calculated plans with displayed revenue (`EUR`), yield (`%`), and plan specification summary.
+
+### 4. Cross-Section Visualization & Manual Piece Adjustment
+* **Cross-section & cutting lines view:** Visualize the log cross-section, placed pieces, cutting lines, and defects.
+* **Move, rotate, or remove existing pieces:** Select a piece, nudge it (`Left`, `Up`, `Down`, `Right`) using the **Nudge step (`1.0`, `2.0`, `5.0`, `10.0 mm`)** selector, rotate by `90°`, or remove it.
+* **Add a new piece:** Place an additional piece with coordinates (`X`, `Y`), cutting phase (`Cut 1`–`Cut 4`), nudging, and rotation.
+* **Draft preview vs. recalculation:** Adjustments remain in draft preview until you click **Calculate & apply adjustment** to apply them to the active plan and recalculate metrics.
+* **Manage log defects (`Defects`):** Add and remove quality defects (such as *Knot*, *Rot*, *Crack*, and *Hole*) with position (`X`, `Y`) and diameter (`mm`), triggering live recalculation.
+
+### 5. Economics, Cut Sequence Table & Operator Feedback
+* **Economics & recovery metrics:** View **Total Revenue** (`EUR`), **Timber Yield** (`%`), and **Recovered Volume** (`m³`).
+* **Cut sequence & revenue breakdown:** Inspect placed pieces grouped by cut sequence, type (`Core` / `Side`), dimensions, piece count, grain, notes, and revenue (`EUR`).
+* **Approval & weight feedback:** Approve the cutting plan for the job and optionally pass decisions or manual layout adjustments to `FeedbackLearner` to update optimizer scoring weights.
+
 
 ---
 
@@ -27,7 +55,6 @@ saegerei_prototyp/
 
 ## Setup & Installation
 
-Do **not** commit `.venv` or `venv` to GitLab. Each team member sets up their own local environment:
 
 1. **Clone the repository and enter the project folder:**
    ```bash
@@ -57,7 +84,7 @@ Do **not** commit `.venv` or `venv` to GitLab. Each team member sets up their ow
    ```bash
    python generate_data.py
    ```
-   This creates `baeume.json` with sample log cross-sections (including outer contour, bark thickness, and slight ovality/roughness).
+   This creates `baeume.json` with sample log cross-sections (including outer contour, bark thickness, and slight ovality/roughness). This step is not required if the JSON file already exists. To generate new data, delete the existing file first.
 
 5. **Start the Streamlit app:**
    ```bash
@@ -65,26 +92,3 @@ Do **not** commit `.venv` or `venv` to GitLab. Each team member sets up their ow
    ```
    *(Using `python -m streamlit` ensures Streamlit runs inside the active virtual environment.)*
 
----
-
-## How to Use the Prototype
-
-1. **Select a log & dimensions (left sidebar):**
-   * Choose one of the test logs from `baeume.json`.
-   * Set the target beam/board width (`X` in mm), height (`Y` in mm), and saw kerf/blade width (in mm).
-   * Toggle whether to preview potential beams in the remaining log (`Vorschau für Reststamm-Balken anzeigen`).
-
-2. **Inspect the proposed first cut:**
-   * The plot shows outer bark, usable inner wood, beams extracted from the **first cut on the left**, optional preview beams for the remaining log, and the dashed red line indicating the first cut position (`x_cut`).
-   * Key metrics on the right show beam counts, estimated yield percentage, and the length of the resulting straight support face.
-
-3. **Provide feedback so the algorithm adapts:**
-   * Mark the cut as **Optimal** or select a reason why it needs adjustment and click **Adjust**.
-   * Feedback updates `weights.json` (`left_yield_weight`, `right_yield_weight`, `flat_face_weight`) and immediately recalculates the cut suggestion.
-
----
-
-## Notes for Team Development
-
-* **Extending to multi-rotation passes:** Currently, `optimizer.py` focuses on optimizing the first cut on the left and estimating remaining log capacity. Subsequent 90-degree rotations (`shapely.affinity.rotate`) and multi-step cutting phases can be layered on top of this core geometry logic.
-* **Resetting learned weights:** Delete `weights.json` if you want to return to the default weights.
