@@ -1,4 +1,4 @@
-# CANTCRAFT — Sawmill Cutting Plan Workstation
+# CANTCRAFT — Automated Angle Sawmill Cutting Plan 
 
 **CANTCRAFT** is an interactive Streamlit application for planning, optimizing, and manually fine-tuning cutting patterns for roundwood log cross-sections in a sawmill workflow. It combines automated value- and yield-based optimization with millimeter-precise operator control.
 
