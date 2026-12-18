@@ -1,93 +1,95 @@
-# every log counts
+# CANTCRAFT — Automated Angle Sawmill Cutting Plan 
 
+**CANTCRAFT** is an interactive Streamlit application for planning, optimizing, and manually fine-tuning cutting patterns for roundwood log cross-sections in a sawmill workflow. It combines automated value- and yield-based optimization with millimeter-precise operator control.
 
+For the iteration history and the feedback findings, see [Development Process](./prototype_development.md)
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Overview & Core Features
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+### 1. Log & Timber Quality Configuration (Sidebar)
+- **Select log cross-section:** Choose an existing roundwood cross-section (`logs`) as the basis for optimization.
+- **Adjust log dimensions & pith position:** Configure log length (`mm`), bark thickness (`mm`), and pith coordinates (`X` and `Y` in `mm`).
 
-## Add your files
+### 2. Timber Assortment & Pricing (Sidebar)
+- **Select core & side lumber:** Filter available products in the `core` (core cants, e.g., Cut 3 & Cut 4) and `outer` (side lumber, e.g., Cut 1 left, Cut 2 top, and fill cuts) categories.
+- **Add new assortment items:** Create custom products with category, width (`mm`), height (`mm`), matrix price (`EUR/m³`), and optional label; new items are added to the selection and persisted to `preismatrix.json`.
+- **Edit prices live:** Update per-cubic-meter prices (`EUR/m³`) directly in the UI and persist changes to `preismatrix.json`.
+- **Saw & tolerance settings:** Configure saw kerf width (`mm`) and defect clearance margin (`mm`).
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+### 3. Candidate Cutting Plans & Optimization
+- **Compare optimization candidates:** Generate four candidate cutting plans based on the selected log, assortment, pricing, saw tolerances, and current optimizer weights (`learner.weights`).
+- **Select a candidate plan:** Choose among calculated plans with displayed revenue (`EUR`), yield (`%`), and plan specification summary.
 
+### 4. Cross-Section Visualization & Manual Piece Adjustment
+- **Cross-section & cutting lines view:** Visualize the log cross-section, placed pieces, cutting lines, and defects.
+- **Move, rotate, or remove existing pieces:** Select a piece, nudge it (`Left`, `Up`, `Down`, `Right`) using the **Nudge step (`1.0`, `2.0`, `5.0`, `10.0 mm`)** selector, rotate by `90°`, or remove it.
+- **Add a new piece:** Place an additional piece with coordinates (`X`, `Y`), cutting phase (`Cut 1`–`Cut 4`), nudging, and rotation.
+- **Draft preview vs. recalculation:** Adjustments remain in draft preview until you click **Calculate & apply adjustment** to apply them to the active plan and recalculate metrics.
+- **Manage log defects (`Defects`):** Add and remove quality defects (such as *Knot*, *Rot*, *Crack*, and *Hole*) with position (`X`, `Y`) and diameter (`mm`), triggering live recalculation.
+
+### 5. Economics, Cut Sequence Table & Operator Feedback
+- **Economics & recovery metrics:** View **Total Revenue** (`EUR`), **Timber Yield** (`%`), and **Recovered Volume** (`m³`).
+- **Cut sequence & revenue breakdown:** Inspect placed pieces grouped by cut sequence, type (`Core` / `Side`), dimensions, piece count, grain, notes, and revenue (`EUR`).
+- **Approval & weight feedback:** Approve the cutting plan for the job and optionally pass decisions or manual layout adjustments to `FeedbackLearner` to update optimizer scoring weights.
+
+---
+
+## Project Structure
+
+```text
+saegerei_prototyp/
+├── requirements.txt       # Python dependencies
+├── models.py              # Dataclasses defining logs, defects, pricing products, and cutting plans
+├── generate_data.py       # Generates sample tree cross-sections (baeume.json) & pricing matrix
+├── optimizer.py           # Value-based prism/cant cutting optimization & defect avoidance
+├── visualizer.py          # Renders the cross-section plot, cut lines, defects, and manual previews
+├── feedback_engine.py     # Manages learned weights (weights.json) & optional AI training logs
+├── app.py                 # Interactive Streamlit UI (plan selection, manual arrow adjustments, feedback)
+├── baeume.json            # Generated sample logs with defects & pith (created by data_generator.py)
+├── preismatrix.json       # Default product dimensions & €/m³ prices (created by data_generator.py)
+├── weights.json           # Learned/updated scoring weights (created when feedback is committed)
+└── ai_training_log.jsonl  # Recorded operator decisions for future AI training (optional)
 ```
-cd existing_repo
-git remote add origin https://gitlab.lrz.de/000000003B9AE821/every-log-counts.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+---
 
-* [Set up project integrations](https://gitlab.lrz.de/000000003B9AE821/every-log-counts/-/settings/integrations)
+## Setup & Installation
 
-## Collaborate with your team
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+1. **Clone the repository and enter the project folder:**
+   ```bash
+   git clone <your-gitlab-repo-url>
+   cd saegerei_prototyp
+   ```
 
-## Test and Deploy
+2. **Create and activate a virtual environment (optional):**
+   * **Windows (PowerShell):**
+     ```powershell
+     python -m venv venv
+     .\venv\Scripts\Activate.ps1
+     ```
+     *(If PowerShell blocks script execution in your session, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first.)*
+   * **macOS / Linux:**
+     ```bash
+     python3 -m venv venv
+     source venv/bin/activate
+     ```
 
-Use the built-in continuous integration in GitLab.
+3. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+4. **Generate synthetic tree data:**
+   ```bash
+   python generate_data.py
+   ```
+   This creates `baeume.json` with sample log cross-sections (including outer contour, bark thickness, and slight ovality/roughness). This step is not required if the JSON file already exists. To generate new data, delete the existing file first.
 
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+5. **Start the Streamlit app:**
+   ```bash
+   python -m streamlit run app.py
+   ```
+   *(Using `python -m streamlit` ensures Streamlit runs inside the active virtual environment.)*
