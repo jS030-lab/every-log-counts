@@ -1,95 +1,64 @@
-# CANTCRAFT — Automated Angle Sawmill Cutting Plan 
+# Every Log Counts
 
-**CANTCRAFT** is an interactive Streamlit application for planning, optimizing, and manually fine-tuning cutting patterns for roundwood log cross-sections in a sawmill workflow. It combines automated value- and yield-based optimization with millimeter-precise operator control.
+> Weniger Verschnitt bei Winkelsägen: ein Schnittplaner, der aus jedem Stamm den besten Wert holt.
 
-For the iteration history and the feedback findings, see [Development Process](./prototype_development.md)
+## Problem
 
----
+Beim Einschnitt von Rundholz mit Winkelsägen entsteht viel Verschnitt. Schnittmuster werden oft nach Erfahrung gewählt, Fehler im Holz (Äste, Fäule, Risse) und die Lage der Markröhre werden kaum systematisch berücksichtigt. Das kostet Ausbeute und Erlös.
 
-## Overview & Core Features
+## Lösung
 
-### 1. Log & Timber Quality Configuration (Sidebar)
-- **Select log cross-section:** Choose an existing roundwood cross-section (`logs`) as the basis for optimization.
-- **Adjust log dimensions & pith position:** Configure log length (`mm`), bark thickness (`mm`), and pith coordinates (`X` and `Y` in `mm`).
+**CANTCRAFT** ist ein interaktiver Prototyp (Streamlit), der für einen Stammquerschnitt automatisch mehrere Schnittpläne nach Erlös und Ausbeute berechnet. Der Bediener kann Pläne vergleichen, Teile millimetergenau verschieben und Entscheidungen als Feedback zurückgeben, damit der Optimierer dazulernt.
 
-### 2. Timber Assortment & Pricing (Sidebar)
-- **Select core & side lumber:** Filter available products in the `core` (core cants, e.g., Cut 3 & Cut 4) and `outer` (side lumber, e.g., Cut 1 left, Cut 2 top, and fill cuts) categories.
-- **Add new assortment items:** Create custom products with category, width (`mm`), height (`mm`), matrix price (`EUR/m³`), and optional label; new items are added to the selection and persisted to `preismatrix.json`.
-- **Edit prices live:** Update per-cubic-meter prices (`EUR/m³`) directly in the UI and persist changes to `preismatrix.json`.
-- **Saw & tolerance settings:** Configure saw kerf width (`mm`) and defect clearance margin (`mm`).
+Details und Anleitung: [prototypes/v1-streamlit](./prototypes/v1-streamlit/README.md)
 
-### 3. Candidate Cutting Plans & Optimization
-- **Compare optimization candidates:** Generate four candidate cutting plans based on the selected log, assortment, pricing, saw tolerances, and current optimizer weights (`learner.weights`).
-- **Select a candidate plan:** Choose among calculated plans with displayed revenue (`EUR`), yield (`%`), and plan specification summary.
+## Team
 
-### 4. Cross-Section Visualization & Manual Piece Adjustment
-- **Cross-section & cutting lines view:** Visualize the log cross-section, placed pieces, cutting lines, and defects.
-- **Move, rotate, or remove existing pieces:** Select a piece, nudge it (`Left`, `Up`, `Down`, `Right`) using the **Nudge step (`1.0`, `2.0`, `5.0`, `10.0 mm`)** selector, rotate by `90°`, or remove it.
-- **Add a new piece:** Place an additional piece with coordinates (`X`, `Y`), cutting phase (`Cut 1`–`Cut 4`), nudging, and rotation.
-- **Draft preview vs. recalculation:** Adjustments remain in draft preview until you click **Calculate & apply adjustment** to apply them to the active plan and recalculate metrics.
-- **Manage log defects (`Defects`):** Add and remove quality defects (such as *Knot*, *Rot*, *Crack*, and *Hole*) with position (`X`, `Y`) and diameter (`mm`), triggering live recalculation.
+- _Name, Rolle_
+- _Name, Rolle_
+- _Name, Rolle_
 
-### 5. Economics, Cut Sequence Table & Operator Feedback
-- **Economics & recovery metrics:** View **Total Revenue** (`EUR`), **Timber Yield** (`%`), and **Recovered Volume** (`m³`).
-- **Cut sequence & revenue breakdown:** Inspect placed pieces grouped by cut sequence, type (`Core` / `Side`), dimensions, piece count, grain, notes, and revenue (`EUR`).
-- **Approval & weight feedback:** Approve the cutting plan for the job and optionally pass decisions or manual layout adjustments to `FeedbackLearner` to update optimizer scoring weights.
+## Live-Demo
 
----
+👉 _Link hier eintragen_
 
-## Project Structure
+## Projektstatus
+
+- [x] Prototyp V1 (Streamlit) fertig
+- [ ] Research und Interviews dokumentiert (`docs/`)
+- [ ] Markt- und Finanzplan (`docs/`)
+- [ ] Wettbewerbsanalyse (`docs/`)
+- [ ] Final Pitch (`pitch/`)
+
+## Repo-Struktur
 
 ```text
-saegerei_prototyp/
-├── requirements.txt       # Python dependencies
-├── models.py              # Dataclasses defining logs, defects, pricing products, and cutting plans
-├── generate_data.py       # Generates sample tree cross-sections (baeume.json) & pricing matrix
-├── optimizer.py           # Value-based prism/cant cutting optimization & defect avoidance
-├── visualizer.py          # Renders the cross-section plot, cut lines, defects, and manual previews
-├── feedback_engine.py     # Manages learned weights (weights.json) & optional AI training logs
-├── app.py                 # Interactive Streamlit UI (plan selection, manual arrow adjustments, feedback)
-├── baeume.json            # Generated sample logs with defects & pith (created by data_generator.py)
-├── preismatrix.json       # Default product dimensions & €/m³ prices (created by data_generator.py)
-├── weights.json           # Learned/updated scoring weights (created when feedback is committed)
-└── ai_training_log.jsonl  # Recorded operator decisions for future AI training (optional)
+every-log-counts/
+├── README.md              # Diese Startseite
+├── prototypes/
+│   └── v1-streamlit/      # CANTCRAFT Streamlit-Prototyp (Code, Daten, eigene README)
+├── docs/                  # Research, Markt- und Finanzplan, Wettbewerbsanalyse
+└── pitch/                 # Pitch-Folien als PDF
 ```
 
----
+## Schnellstart
 
-## Setup & Installation
+Aus dem Repo-Root (Windows, PowerShell):
 
+```powershell
+py -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r prototypes\v1-streamlit\requirements.txt
+python -m streamlit run prototypes\v1-streamlit\app.py
+```
 
-1. **Clone the repository and enter the project folder:**
-   ```bash
-   git clone <your-gitlab-repo-url>
-   cd saegerei_prototyp
-   ```
+macOS / Linux:
 
-2. **Create and activate a virtual environment (optional):**
-   * **Windows (PowerShell):**
-     ```powershell
-     python -m venv venv
-     .\venv\Scripts\Activate.ps1
-     ```
-     *(If PowerShell blocks script execution in your session, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first.)*
-   * **macOS / Linux:**
-     ```bash
-     python3 -m venv venv
-     source venv/bin/activate
-     ```
+```bash
+python3 -m venv venv
+source venv/bin/activate
+python -m pip install -r prototypes/v1-streamlit/requirements.txt
+python -m streamlit run prototypes/v1-streamlit/app.py
+```
 
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. **Generate synthetic tree data:**
-   ```bash
-   python generate_data.py
-   ```
-   This creates `baeume.json` with sample log cross-sections (including outer contour, bark thickness, and slight ovality/roughness). This step is not required if the JSON file already exists. To generate new data, delete the existing file first.
-
-5. **Start the Streamlit app:**
-   ```bash
-   python -m streamlit run app.py
-   ```
-   *(Using `python -m streamlit` ensures Streamlit runs inside the active virtual environment.)*
+Die App findet ihre Daten (`baeume.json`, `preismatrix.json`, `weights.json`) immer in ihrem eigenen Ordner, egal von wo aus sie gestartet wird.

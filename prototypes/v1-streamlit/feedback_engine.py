@@ -5,8 +5,10 @@ from typing import Dict
 
 
 class FeedbackLearner:
-    WEIGHTS_FILE = "weights.json"
-    TRAINING_LOG_FILE = "ai_training_log.jsonl"
+    # Pfade relativ zu diesem Skript, damit die App aus jedem Ordner startbar ist
+    _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    WEIGHTS_FILE = os.path.join(_BASE_DIR, "weights.json")
+    TRAINING_LOG_FILE = os.path.join(_BASE_DIR, "ai_training_log.jsonl")
 
     def __init__(self):
         self.weights = self._load_weights()

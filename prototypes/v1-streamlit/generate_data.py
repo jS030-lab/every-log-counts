@@ -6,8 +6,10 @@ from models import LogCrossSection, Defect, TimberProduct
 
 
 class DataRepository:
-    LOGS_FILE = "baeume.json"
-    PRICES_FILE = "preismatrix.json"
+    # Pfade relativ zu diesem Skript, damit die App aus jedem Ordner startbar ist
+    _BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    LOGS_FILE = os.path.join(_BASE_DIR, "baeume.json")
+    PRICES_FILE = os.path.join(_BASE_DIR, "preismatrix.json")
 
     @staticmethod
     def default_pricing_matrix() -> List[TimberProduct]:
