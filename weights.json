@@ -1,0 +1,6 @@
+{
+  "economic_value_weight": 1.0,
+  "core_priority_weight": 1.25,
+  "quadrant_balance_weight": 0.4,
+  "pith_centering_bonus": 0.35
+}
